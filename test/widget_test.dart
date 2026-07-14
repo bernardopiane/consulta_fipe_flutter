@@ -1,7 +1,11 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:consulta_fipe_flutter/data/cache/fipe_cache.dart';
 import 'package:consulta_fipe_flutter/data/models/fipe_response_item.dart';
 import 'package:consulta_fipe_flutter/data/models/vehicle_info.dart';
 import 'package:consulta_fipe_flutter/data/repositories/fipe_repository.dart';
@@ -9,6 +13,46 @@ import 'package:consulta_fipe_flutter/data/services/fipe_api_service.dart';
 import 'package:consulta_fipe_flutter/ui/features/fipe_search/view_models/fipe_search_viewmodel.dart';
 import 'package:consulta_fipe_flutter/ui/features/fipe_search/views/fipe_home_page.dart';
 import 'package:consulta_fipe_flutter/ui/features/fipe_search/views/widgets/fipe_dropdown.dart';
+
+void main() {
+  group('FipeCache', () {
+    test('get returns null for missing key', () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final cache = FipeCache(prefs);
+
+      expect(cache.get('nonexistent'), isNull);
+    });
+
+    test('set and get roundtrip', () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final cache = FipeCache(prefs);
+
+      cache.set('test_key', '{"data": "hello"}');
+      expect(cache.get('test_key'), '{"data": "hello"}');
+    });
+
+    test('returns null when version changes (new month)', () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final cache = FipeCache(prefs);
+
+      final now = DateTime.now();
+      final oldMonth =
+          now.month == 1 ? 12 : now.month - 1;
+      final oldYear = now.month == 1 ? now.year - 1 : now.year;
+      final oldVersion =
+          '$oldYear-${oldMonth.toString().padLeft(2, '0')}';
+
+      await prefs.setString(
+        'fipe_cache:stale_key',
+        jsonEncode({'v': oldVersion, 'd': 'old data'}),
+      );
+
+      expect(cache.get('stale_key'), isNull);
+    });
+  });
 
 Widget createTestApp({FipeSearchViewModel? viewModel}) {
   return MaterialApp(
@@ -25,7 +69,6 @@ Widget createTestApp({FipeSearchViewModel? viewModel}) {
   );
 }
 
-void main() {
   group('FipeResponseItem', () {
     test('fromJson parses correctly with string codigo', () {
       final json = {'codigo': '001', 'nome': 'Test Brand'};
