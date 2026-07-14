@@ -8,7 +8,6 @@ import 'package:consulta_fipe_flutter/data/repositories/fipe_repository.dart';
 import 'package:consulta_fipe_flutter/data/services/fipe_api_service.dart';
 import 'package:consulta_fipe_flutter/ui/features/fipe_search/view_models/fipe_search_viewmodel.dart';
 import 'package:consulta_fipe_flutter/ui/features/fipe_search/views/fipe_home_page.dart';
-import 'package:consulta_fipe_flutter/ui/features/fipe_search/views/widgets/vehicle_type_selector.dart';
 import 'package:consulta_fipe_flutter/ui/features/fipe_search/views/widgets/fipe_dropdown.dart';
 
 Widget createTestApp({FipeSearchViewModel? viewModel}) {
@@ -116,10 +115,11 @@ void main() {
       expect(find.text('Selecione a marca'), findsOneWidget);
     });
 
-    testWidgets('renders items when enabled', (tester) async {
+    testWidgets('opens search sheet on tap with items', (tester) async {
       final items = [
-        FipeResponseItem(codigo: '001', nome: 'Item A'),
-        FipeResponseItem(codigo: '002', nome: 'Item B'),
+        FipeResponseItem(codigo: '001', nome: 'Volkswagen'),
+        FipeResponseItem(codigo: '002', nome: 'Fiat'),
+        FipeResponseItem(codigo: '003', nome: 'Ford'),
       ];
 
       await tester.pumpWidget(MaterialApp(
@@ -136,8 +136,67 @@ void main() {
         ),
       ));
 
-      expect(find.text('Item A'), findsNothing);
-      expect(find.text('Item B'), findsNothing);
+      await tester.tap(find.byType(TextFormField));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Volkswagen'), findsOneWidget);
+      expect(find.text('Fiat'), findsOneWidget);
+      expect(find.text('Ford'), findsOneWidget);
+    });
+
+    testWidgets('filters items when typing in search', (tester) async {
+      final items = [
+        FipeResponseItem(codigo: '001', nome: 'Volkswagen'),
+        FipeResponseItem(codigo: '002', nome: 'Fiat'),
+        FipeResponseItem(codigo: '003', nome: 'Ford'),
+      ];
+
+      await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+          body: FipeDropdown(
+            label: 'Marca',
+            hint: 'Selecione',
+            icon: Icons.branding_watermark_outlined,
+            items: items,
+            selectedItem: null,
+            onChanged: (_) {},
+            enabled: true,
+          ),
+        ),
+      ));
+
+      await tester.tap(find.byType(TextFormField));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.byType(TextField).last, 'Ford');
+      await tester.pumpAndSettle();
+
+      expect(find.text('Volkswagen'), findsNothing);
+      expect(find.text('Fiat'), findsNothing);
+      expect(find.widgetWithText(ListTile, 'Ford'), findsOneWidget);
+    });
+
+    testWidgets('shows selected item text in field', (tester) async {
+      final items = [
+        FipeResponseItem(codigo: '001', nome: 'Volkswagen'),
+      ];
+      final selected = FipeResponseItem(codigo: '001', nome: 'Volkswagen');
+
+      await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+          body: FipeDropdown(
+            label: 'Marca',
+            hint: 'Selecione',
+            icon: Icons.branding_watermark_outlined,
+            items: items,
+            selectedItem: selected,
+            onChanged: (_) {},
+            enabled: true,
+          ),
+        ),
+      ));
+
+      expect(find.text('Volkswagen'), findsOneWidget);
     });
   });
 
