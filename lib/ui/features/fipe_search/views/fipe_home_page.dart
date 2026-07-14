@@ -60,39 +60,46 @@ class _FipeHomePageState extends State<FipeHomePage>
       ),
       body: LayoutBuilder(
         builder: (context, constraints) {
-          return Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 800),
-              child: SingleChildScrollView(
-                physics: const BouncingScrollPhysics(),
-                padding: const EdgeInsets.all(20),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const VehicleTypeSelector(),
-                    const SizedBox(height: 24),
-                    const SelectionCard(),
-                    if (viewModel.errorMessage != null) ...[
-                      const SizedBox(height: 16),
-                      _buildErrorCard(viewModel),
-                    ],
-                    if (viewModel.isLoading) ...[
-                      const SizedBox(height: 16),
-                      _buildLoadingCard(viewModel),
-                    ],
-                    if (viewModel.vehicleInfo != null) ...[
-                      const SizedBox(height: 24),
-                      FadeTransition(
-                        opacity: _fadeAnimation,
-                        child:
-                            VehicleInfoCard(info: viewModel.vehicleInfo!),
-                      ),
-                    ],
-                    const SizedBox(height: 32),
-                  ],
+          return Stack(
+            children: [
+              Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 800),
+                  child: SingleChildScrollView(
+                    physics: const BouncingScrollPhysics(),
+                    padding: const EdgeInsets.all(20),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const VehicleTypeSelector(),
+                        const SizedBox(height: 24),
+                        const SelectionCard(),
+                        if (viewModel.errorMessage != null) ...[
+                          const SizedBox(height: 16),
+                          _buildErrorCard(viewModel),
+                        ],
+                        if (viewModel.vehicleInfo != null) ...[
+                          const SizedBox(height: 24),
+                          FadeTransition(
+                            opacity: _fadeAnimation,
+                            child: VehicleInfoCard(
+                                info: viewModel.vehicleInfo!),
+                          ),
+                        ],
+                        const SizedBox(height: 32),
+                      ],
+                    ),
+                  ),
                 ),
               ),
-            ),
+              if (viewModel.isLoading)
+                Container(
+                  color: Colors.white.withValues(alpha: 0.6),
+                  child: Center(
+                    child: _buildLoadingCard(viewModel),
+                  ),
+                ),
+            ],
           );
         },
       ),
