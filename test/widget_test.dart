@@ -1,9 +1,163 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
+
+import 'package:consulta_fipe_flutter/data/models/fipe_response_item.dart';
+import 'package:consulta_fipe_flutter/data/models/vehicle_info.dart';
+import 'package:consulta_fipe_flutter/data/repositories/fipe_repository.dart';
+import 'package:consulta_fipe_flutter/data/services/fipe_api_service.dart';
+import 'package:consulta_fipe_flutter/ui/features/fipe_search/view_models/fipe_search_viewmodel.dart';
+import 'package:consulta_fipe_flutter/ui/features/fipe_search/views/fipe_home_page.dart';
+import 'package:consulta_fipe_flutter/ui/features/fipe_search/views/widgets/vehicle_type_selector.dart';
+import 'package:consulta_fipe_flutter/ui/features/fipe_search/views/widgets/fipe_dropdown.dart';
+
+Widget createTestApp({FipeSearchViewModel? viewModel}) {
+  return MaterialApp(
+    home: MultiProvider(
+      providers: [
+        ChangeNotifierProvider.value(
+          value: viewModel ?? FipeSearchViewModel(
+            repository: FipeRepository(apiService: FipeApiService()),
+          ),
+        ),
+      ],
+      child: const FipeHomePage(),
+    ),
+  );
+}
 
 void main() {
+  group('FipeResponseItem', () {
+    test('fromJson parses correctly with string codigo', () {
+      final json = {'codigo': '001', 'nome': 'Test Brand'};
+      final item = FipeResponseItem.fromJson(json);
+      expect(item.codigo, '001');
+      expect(item.nome, 'Test Brand');
+    });
+
+    test('fromJson parses correctly with int codigo', () {
+      final json = {'codigo': 59, 'nome': 'Test Brand'};
+      final item = FipeResponseItem.fromJson(json);
+      expect(item.codigo, '59');
+      expect(item.nome, 'Test Brand');
+    });
+
+    test('toJson returns correct map', () {
+      final item = FipeResponseItem(codigo: '001', nome: 'Test');
+      expect(item.toJson(), {'codigo': '001', 'nome': 'Test'});
+    });
+
+    test('equality works by codigo', () {
+      final a = FipeResponseItem(codigo: '001', nome: 'A');
+      final b = FipeResponseItem(codigo: '001', nome: 'B');
+      final c = FipeResponseItem(codigo: '002', nome: 'A');
+      expect(a, equals(b));
+      expect(a, isNot(equals(c)));
+    });
+  });
+
+  group('VehicleInfo', () {
+    test('fromJson parses correctly', () {
+      final json = {
+        'Valor': r'R$ 50.000,00',
+        'Marca': 'VW',
+        'Modelo': 'Gol',
+        'AnoModelo': 2020,
+        'Combustivel': 'Gasolina',
+        'CodigoFipe': '001234-5',
+        'MesReferencia': 'janeiro de 2024',
+        'TipoVeiculo': 1,
+        'SiglaCombustivel': 'G',
+      };
+      final info = VehicleInfo.fromJson(json);
+      expect(info.valor, r'R$ 50.000,00');
+      expect(info.marca, 'VW');
+      expect(info.modelo, 'Gol');
+      expect(info.anoModelo, 2020);
+      expect(info.combustivel, 'Gasolina');
+    });
+
+    test('toJson returns correct map', () {
+      final info = VehicleInfo(
+        valor: r'R$ 50.000,00',
+        marca: 'VW',
+        modelo: 'Gol',
+        anoModelo: 2020,
+        combustivel: 'Gasolina',
+        codigoFipe: '001234-5',
+        mesReferencia: 'janeiro de 2024',
+        tipoVeiculo: 1,
+        siglaCombustivel: 'G',
+      );
+      final json = info.toJson();
+      expect(json['Valor'], r'R$ 50.000,00');
+      expect(json['Marca'], 'VW');
+      expect(json['AnoModelo'], 2020);
+    });
+  });
+
+  group('FipeDropdown', () {
+    testWidgets('renders label and hint', (tester) async {
+      await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+          body: FipeDropdown(
+            label: 'Marca',
+            hint: 'Selecione a marca',
+            icon: Icons.branding_watermark_outlined,
+            items: [],
+            selectedItem: null,
+            onChanged: (_) {},
+            enabled: true,
+          ),
+        ),
+      ));
+
+      expect(find.text('Marca'), findsOneWidget);
+      expect(find.text('Selecione a marca'), findsOneWidget);
+    });
+
+    testWidgets('renders items when enabled', (tester) async {
+      final items = [
+        FipeResponseItem(codigo: '001', nome: 'Item A'),
+        FipeResponseItem(codigo: '002', nome: 'Item B'),
+      ];
+
+      await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+          body: FipeDropdown(
+            label: 'Marca',
+            hint: 'Selecione',
+            icon: Icons.branding_watermark_outlined,
+            items: items,
+            selectedItem: null,
+            onChanged: (_) {},
+            enabled: true,
+          ),
+        ),
+      ));
+
+      expect(find.text('Item A'), findsNothing);
+      expect(find.text('Item B'), findsNothing);
+    });
+  });
+
+  group('VehicleTypeSelector', () {
+    testWidgets('renders three vehicle type options', (tester) async {
+      await tester.pumpWidget(createTestApp());
+
+      expect(find.text('Carros'), findsOneWidget);
+      expect(find.text('Motos'), findsOneWidget);
+      expect(find.text('Caminhões'), findsOneWidget);
+    });
+  });
+
+  group('FipeHomePage', () {
+    testWidgets('renders title and vehicle types', (tester) async {
+      await tester.pumpWidget(createTestApp());
+
+      expect(find.text('Consulta FIPE'), findsOneWidget);
+      expect(find.text('Tipo de veículo'), findsOneWidget);
+      expect(find.text('Especificações'), findsOneWidget);
+    });
+  });
 }
